@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "bridge-check": {
+      "command": "node",
+      "args": ["${pluginRoot}/server/mcp-stdio.js"],
+      "env": {
+        "BRIDGE_CHECK_INDEX": "${pluginRoot}/data/nc/bridges.json"
+      }
+    }
+  }
+}
