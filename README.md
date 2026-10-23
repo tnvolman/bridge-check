@@ -146,9 +146,13 @@ The data can be out of date. The committed index was built from the 2025 state s
 
 Address search is US-only through the Census Geocoder and fails when Census returns no match. Nearby search walks the whole North Carolina list.
 
+## Data source
+
+The North Carolina bridge index under data/ is parsed from the FHWA National Bridge Inventory. That inventory is a work of the United States Government and is not protected by copyright in the United States (17 U.S.C. § 105). It is US public domain. This MIT license covers the code in this repository, not the NBI data.
+
 ## Data and license
 
-The index is parsed from the FHWA file [`NC25.txt`](https://www.fhwa.dot.gov/bridge/nbi/2025/NC25.txt), linked from the [NBI ASCII download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm). Column positions follow the [NBI record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm). Item 64 (operating rating, positions 265–267) is metric tons with an implied decimal, so `693` is 69.3. Code `999` means the live load is insignificant, which is not 99.9 metric tons. Item 70 (bridge posting, position 275) is a 0–5 comparison with legal load.
+The index is parsed from the FHWA file [`NC25.txt`](https://www.fhwa.dot.gov/bridge/nbi/2025/NC25.txt), linked from the [NBI ASCII download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm). Column positions follow the [NBI record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm). Item 63 (operating rating method, position 264) codes 6, 7, 8, D, E, and F store Item 64 as a rating factor. For those codes the parser reports `Rating factor` and leaves tonnage empty. For every other Item 63 code, Item 64 (operating rating, positions 265–267) is metric tons with an implied decimal, so `693` is 69.3. Code `999` in that tons coding means the live load is insignificant, which is not 99.9 metric tons. Item 70 (bridge posting, position 275) is a 0–5 comparison with legal load. The committed North Carolina index is unchanged.
 
 The National Bridge Inventory is produced by the Federal Highway Administration, a United States government agency, and FHWA publishes the files for public use. A work of the United States Government is not protected by US copyright under [17 U.S.C. § 105](https://www.law.cornell.edu/uscode/text/17/105). FHWA's [May 17, 2007 disclosure policy](https://www.fhwa.dot.gov/bridge/nbi/20070517.cfm) makes all NBI data elements available to the public. The ASCII download page does not attach a separate license file.
 

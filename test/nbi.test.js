@@ -28,8 +28,10 @@ describe('NBI coordinate decoding', () => {
     assert.equal(rec.condition, 'Good');
     assert.equal(rec.inspectionDate, '2024-10');
     assert.equal(rec.yearBuilt, '2018');
-    assert.equal(rec.operatingRating.metricTons, 69.3);
-    assert.equal(rec.operatingRating.shortTons, 76.4);
+    // Item 63 on this line is 8, so Item 64 is a rating factor.
+    assert.equal(rec.operatingRating.metricTons, null);
+    assert.equal(rec.operatingRating.shortTons, null);
+    assert.match(rec.operatingRating.meaning, /rating factor/i);
   });
 
   it('parses inspection MMYY', () => {
