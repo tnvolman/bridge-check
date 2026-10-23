@@ -70,7 +70,9 @@ describe('regression fixes', () => {
     assert.match(underFill.operatingRating.meaning, /under fill/);
 
     const detail = bridgeDetail({ structure_number: '2NC0328' });
-    assert.equal(detail.operatingRating.metricTons, 69.3);
+    assert.equal(detail.operatingRating.metricTons, null);
+    assert.equal(detail.operatingRating.shortTons, null);
+    assert.match(detail.operatingRating.meaning, /rating factor/i);
     assert.equal(Object.hasOwn(detail, 'postedLoad'), false);
   });
 
@@ -170,9 +172,27 @@ describe('regression fixes', () => {
       assert.equal(rec.operatingRating.metricTons, 32.4);
       assert.equal(rec.operatingRating.shortTons, 35.7);
     }
+  });
 
-    const detail = bridgeDetail({ structure_number: '2NC0328' });
-    assert.equal(detail.operatingRating.metricTons, 69.3);
-    assert.equal(detail.operatingRating.shortTons, 76.4);
+  it('(j) shipped index has no tonnage on rating-factor bridges', () => {
+    const index = JSON.parse(fs.readFileSync(path.join(root, 'data/nc/bridges.json'), 'utf8'));
+    const factorCodes = new Set(['6', '7', '8', 'D', 'E', 'F']);
+    let factorBridges = 0;
+    for (const bridge of index.bridges) {
+      const method = bridge.operatingRatingMethod;
+      assert.equal(typeof method, 'string', bridge.structureNumber);
+      if (!factorCodes.has(method)) continue;
+      factorBridges += 1;
+      const rating = bridge.operatingRating;
+      assert.ok(rating, bridge.structureNumber);
+      assert.equal(rating.metricTons, null, bridge.structureNumber);
+      assert.equal(rating.shortTons, null, bridge.structureNumber);
+      assert.match(rating.meaning, /rating factor/i, bridge.structureNumber);
+    }
+    assert.ok(factorBridges > 0);
+    const sample = index.bridges.find((bridge) => bridge.structureNumber === '2NC0328');
+    assert.equal(sample.operatingRatingMethod, '8');
+    assert.equal(sample.operatingRating.metricTons, null);
+    assert.equal(sample.operatingRating.shortTons, null);
   });
 });

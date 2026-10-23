@@ -78,8 +78,9 @@ These two calls were run against the bundled index `data/nc/bridges.json`. The J
   "yearBuilt": "2018",
   "lastInspectionDate": "2024-10",
   "operatingRating": {
-    "metricTons": 69.3,
-    "shortTons": 76.4
+    "metricTons": null,
+    "shortTons": null,
+    "meaning": "Rating factor"
   },
   "location": "1.2MI SW OF WILSON BLVD",
   "feature": "SCALES CREEK",
@@ -122,8 +123,9 @@ These two calls were run against the bundled index `data/nc/bridges.json`. The J
       "yearBuilt": "2018",
       "lastInspectionDate": "2024-10",
       "operatingRating": {
-        "metricTons": 69.3,
-        "shortTons": 76.4
+        "metricTons": null,
+        "shortTons": null,
+        "meaning": "Rating factor"
       },
       "location": "1.2MI SW OF WILSON BLVD",
       "feature": "SCALES CREEK",
@@ -134,7 +136,7 @@ These two calls were run against the bundled index `data/nc/bridges.json`. The J
 }
 ```
 
-The record is open and in Good condition, built in 2018, last inspected in October 2024. `operatingRating.metricTons` is Item 64 after the implied decimal (the file codes `693`, which is 69.3 metric tons). `shortTons` is that figure times 1.10231, rounded to one decimal. `postingClass` is Item 70: code 5, equal to or above legal loads. Every response includes `Not for route clearance (FHWA). Data as of 2025 submission.`
+The record is open and in Good condition, built in 2018, last inspected in October 2024. Item 63 (operating rating method) is code 8, so `operatingRating.meaning` is `Rating factor` and `metricTons` and `shortTons` are empty. `postingClass` is Item 70: code 5, equal to or above legal loads. Every response includes `Not for route clearance (FHWA). Data as of 2025 submission.`
 
 ## Limits
 
@@ -142,7 +144,7 @@ The bundled index covers North Carolina only: **19,343** bridges parsed from the
 
 Route clearance and oversize/overweight permitting are outside what this plugin does. [FHWA's download notes](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm) say NBI data should not be used for route clearance: bridges are generally inspected every 24 months, so clearance data may not be current. These tools do not return vertical or horizontal clearance. An operating rating or posting category from this file is not a permit to cross a bridge.
 
-The data can be out of date. The committed index was built from the 2025 state submission on 2026-10-23 (`meta.builtAt` `2026-10-23T06:39:02.425Z`). States may correct a submission during the year, and a bridge may have been inspected, posted, or replaced since the month stored here.
+The data can be out of date. The committed index was built from the 2025 state submission on 2026-10-23 (`meta.builtAt` `2026-10-23T23:47:03.437Z`). States may correct a submission during the year, and a bridge may have been inspected, posted, or replaced since the month stored here.
 
 Address search is US-only through the Census Geocoder and fails when Census returns no match. Nearby search walks the whole North Carolina list.
 
@@ -152,7 +154,7 @@ The North Carolina bridge index under data/ is parsed from the FHWA National Bri
 
 ## Data and license
 
-The index is parsed from the FHWA file [`NC25.txt`](https://www.fhwa.dot.gov/bridge/nbi/2025/NC25.txt), linked from the [NBI ASCII download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm). Column positions follow the [NBI record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm). Item 63 (operating rating method, position 264) codes 6, 7, 8, D, E, and F store Item 64 as a rating factor. For those codes the parser reports `Rating factor` and leaves tonnage empty. For every other Item 63 code, Item 64 (operating rating, positions 265–267) is metric tons with an implied decimal, so `693` is 69.3. Code `999` in that tons coding means the live load is insignificant, which is not 99.9 metric tons. Item 70 (bridge posting, position 275) is a 0–5 comparison with legal load. The committed North Carolina index is unchanged.
+The index is parsed from the FHWA file [`NC25.txt`](https://www.fhwa.dot.gov/bridge/nbi/2025/NC25.txt), linked from the [NBI ASCII download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm). Column positions follow the [NBI record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm). Item 63 (operating rating method, position 264) codes 6, 7, 8, D, E, and F store Item 64 as a rating factor. For those codes the parser reports `Rating factor` and leaves tonnage empty. The shipped North Carolina index stores that code on each bridge as `operatingRatingMethod` and was rebuilt so those bridges carry no tonnage. For every other Item 63 code, Item 64 (operating rating, positions 265–267) is metric tons with an implied decimal, so `324` is 32.4. Code `999` in that tons coding means the live load is insignificant, which is not 99.9 metric tons. Item 70 (bridge posting, position 275) is a 0–5 comparison with legal load.
 
 The National Bridge Inventory is produced by the Federal Highway Administration, a United States government agency, and FHWA publishes the files for public use. A work of the United States Government is not protected by US copyright under [17 U.S.C. § 105](https://www.law.cornell.edu/uscode/text/17/105). FHWA's [May 17, 2007 disclosure policy](https://www.fhwa.dot.gov/bridge/nbi/20070517.cfm) makes all NBI data elements available to the public. The ASCII download page does not attach a separate license file.
 
