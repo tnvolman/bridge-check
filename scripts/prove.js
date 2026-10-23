@@ -17,11 +17,15 @@ function main() {
   const stat = fs.statSync(indexPath);
   const data = JSON.parse(fs.readFileSync(indexPath, 'utf8'));
 
-  const result = spawnSync(process.execPath, ['--test', 'test/nbi.test.js', 'test/mcp.test.js'], {
-    cwd: root,
-    encoding: 'utf8',
-    stdio: 'pipe',
-  });
+  const result = spawnSync(
+    process.execPath,
+    ['--test', 'test/nbi.test.js', 'test/mcp.test.js', 'test/fixes.test.js'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: 'pipe',
+    },
+  );
 
   process.stdout.write(result.stdout || '');
   process.stderr.write(result.stderr || '');

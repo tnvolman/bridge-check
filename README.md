@@ -1,83 +1,169 @@
-# Bridge Check (Cursor / Agent Plugin v0.1)
+# Bridge Check
 
-MCP stdio plugin for **FHWA National Bridge Inventory (NBI) 2025 ASCII** nearby search and bridge detail. Zero npm dependencies; Node 18+.
+Bridge Check is a Cursor plugin that answers questions about North Carolina bridges from the FHWA 2025 National Bridge Inventory.
 
-**Not for route clearance (FHWA). Data as of 2025 submission.**
+The server is a zero-dependency Node process that speaks MCP over stdio. It reads a bundled index on disk and returns condition, year built, last inspection, operating rating, and posting category.
 
-## Layout
+## Install in Cursor
 
-```
-plugin.json          # Cursor plugin manifest
-mcp.json             # stdio MCP server entry
-PRIVACY.md
-README.md
-skills/bridge-check/SKILL.md
-scripts/
-  build-index.js     # download NBI + build JSON index
-  prove.js           # tests + index stats
-server/mcp-stdio.js  # MCP over stdio
-lib/                 # parser, geocoder, spatial search
-data/nc/bridges.json # bundled NC index (out of the box)
-test/                # unit + MCP round-trip tests
-```
+Install Node.js 18 or newer and leave `node` on your `PATH`. Nothing is installed from npm. `server/mcp-stdio.js` uses only Node built-in modules.
 
-## Tools
+This repository is an Agent Plugin. [`plugin.json`](plugin.json) is the manifest. It points `mcpServers` at [`mcp.json`](mcp.json), which starts the stdio server and selects the bundled North Carolina index:
 
-| Tool | Description |
-|------|-------------|
-| `bridges_near` | Bridges within `radius` miles (default 5) of a US `address` (Census Geocoder) or `lat`/`lon`. |
-| `bridge_detail` | Condition (Good/Fair/Poor), last inspection (MMYY → `YYYY-MM`), operating rating (metric tons), year built, posting status. |
-
-Every tool response includes the disclaimer line above.
-
-## Data sources
-
-- **NBI 2025 ASCII** — [Download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm), per-state files under `https://www.fhwa.dot.gov/bridge/nbi/2025/{ST}25.txt` (after disclaimer). Record layout: [format.cfm](https://www.fhwa.dot.gov/bridge/nbi/format.cfm).
-- **Geocoding** — [Census Geocoder oneline API](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html) (free, keyless).
-
-### Terms and limits (FHWA)
-
-- NBI data **must not be used for route clearance**; inspections are typically biennial so clearances may be stale.
-- 2025 was the **last** year submitted in Coding Guide ASCII; newer data uses SNBI.
-- No explicit license text on the FHWA pages; treat as US federal bridge inventory data. Confirm use with your counsel if needed.
-- Operating/posted capacity fields are in **metric tons** in the ASCII download.
-
-### Coordinates
-
-Latitude (items 16–17) and longitude (items 17–18) are fixed-width **DMS** numerics: `DDMMSSss` / `DDDMMSSss` with the last two digits as **hundredths of a second**.
-
-## Bundled index
-
-Ships **North Carolina** (`data/nc/bridges.json`) so the plugin works offline for bridge queries. Rebuild or add states:
-
-```bash
-node scripts/build-index.js NC    # one state
-node scripts/build-index.js TX    # another state → data/tx/bridges.json
-node scripts/build-index.js --all # all states (large download)
+```json
+{
+  "mcpServers": {
+    "bridge-check": {
+      "command": "node",
+      "args": ["${CURSOR_PLUGIN_ROOT}/server/mcp-stdio.js"],
+      "cwd": "${CURSOR_PLUGIN_ROOT}",
+      "env": {
+        "BRIDGE_CHECK_INDEX": "${CURSOR_PLUGIN_ROOT}/data/nc/bridges.json"
+      }
+    }
+  }
+}
 ```
 
-Point the server at another index:
+**Local plugin.** Copy this repository to `~/.cursor/plugins/local/bridge-check`, so that `plugin.json` and `mcp.json` are in that folder. Restart Cursor, or run **Developer: Reload Window**, then open **Customize** and confirm the bridge-check server is listed. On an Enterprise account, an admin has to allow local plugin imports.
 
-```bash
-export BRIDGE_CHECK_INDEX=/path/to/data/tx/bridges.json
-node server/mcp-stdio.js
+Cursor expands `${CURSOR_PLUGIN_ROOT}` to that folder. `cwd` is set to the same value, and the server script is `server/mcp-stdio.js`.
+
+**Manual MCP config.** Add this to `~/.cursor/mcp.json` (every project) or `.cursor/mcp.json` (one project):
+
+```json
+{
+  "mcpServers": {
+    "bridge-check": {
+      "command": "node",
+      "args": ["/absolute/path/to/bridge-check/server/mcp-stdio.js"],
+      "env": {
+        "BRIDGE_CHECK_INDEX": "/absolute/path/to/bridge-check/data/nc/bridges.json"
+      }
+    }
+  }
+}
 ```
 
-Keep each committed index **under ~20 MB** if you vendor state data in git.
+With `BRIDGE_CHECK_INDEX` unset, the server reads `data/nc/bridges.json` beside the code. Restart Cursor after saving the file.
+
+Two tools are exposed:
+
+| Tool | What it asks for |
+|------|------------------|
+| `bridges_near` | A US `address`, or `lat` and `lon`. Optional `radius` in miles (default 5) and `limit` (default 50, maximum 100). |
+| `bridge_detail` | `structure_number`, such as `2NC0328` or `374:2NC0328`. |
+
+An address query sends that string to the [US Census Geocoder](https://geocoding.geo.census.gov/geocoder/Geocoding_Services_API.html). Latitude/longitude queries and structure lookups do not use the network.
+
+## Examples
+
+These two calls were run against the bundled index `data/nc/bridges.json`. The JSON under each call is the tool's return value.
+
+`bridge_detail` for structure `2NC0328` (Florence Road over Scales Creek):
+
+```json
+{
+  "structure_number": "2NC0328"
+}
+```
+
+```json
+{
+  "structureNumber": "2NC0328",
+  "id": "374:2NC0328",
+  "lat": 34.73158333333333,
+  "lon": -77.40216666666667,
+  "condition": "Good",
+  "yearBuilt": "2018",
+  "lastInspectionDate": "2024-10",
+  "operatingRating": {
+    "metricTons": 69.3,
+    "shortTons": 76.4
+  },
+  "location": "1.2MI SW OF WILSON BLVD",
+  "feature": "SCALES CREEK",
+  "disclaimer": "Not for route clearance (FHWA). Data as of 2025 submission.",
+  "facilityCarried": "FLORENCE ROAD",
+  "structureStatus": "Open",
+  "postingClass": "Equal to or above legal loads",
+  "inventoryRoute": "180000000"
+}
+```
+
+`bridges_near` at that bridge's coordinates, within 0.2 miles, limited to one hit:
+
+```json
+{
+  "lat": 34.73158333333333,
+  "lon": -77.40216666666667,
+  "radius": 0.2,
+  "limit": 1
+}
+```
+
+```json
+{
+  "query": {
+    "lat": 34.73158333333333,
+    "lon": -77.40216666666667,
+    "radiusMiles": 0.2,
+    "geocoded": null,
+    "bundledState": "NC"
+  },
+  "count": 1,
+  "bridges": [
+    {
+      "structureNumber": "2NC0328",
+      "id": "374:2NC0328",
+      "lat": 34.73158333333333,
+      "lon": -77.40216666666667,
+      "condition": "Good",
+      "yearBuilt": "2018",
+      "lastInspectionDate": "2024-10",
+      "operatingRating": {
+        "metricTons": 69.3,
+        "shortTons": 76.4
+      },
+      "location": "1.2MI SW OF WILSON BLVD",
+      "feature": "SCALES CREEK",
+      "disclaimer": "Not for route clearance (FHWA). Data as of 2025 submission."
+    }
+  ],
+  "disclaimer": "Not for route clearance (FHWA). Data as of 2025 submission."
+}
+```
+
+The record is open and in Good condition, built in 2018, last inspected in October 2024. `operatingRating.metricTons` is Item 64 after the implied decimal (the file codes `693`, which is 69.3 metric tons). `shortTons` is that figure times 1.10231, rounded to one decimal. `postingClass` is Item 70: code 5, equal to or above legal loads. Every response includes `Not for route clearance (FHWA). Data as of 2025 submission.`
+
+## Limits
+
+The bundled index covers North Carolina only: **19,343** bridges parsed from the 2025 National Bridge Inventory. Records without a decodable latitude and longitude are omitted. Another state requires `node scripts/build-index.js <STATE>` and `BRIDGE_CHECK_INDEX` pointed at the new file. 2025 was the last year submitted in Coding Guide ASCII. Later inventory data uses the Specifications for the National Bridge Inventory (SNBI), which this plugin does not read.
+
+Route clearance and oversize/overweight permitting are outside what this plugin does. [FHWA's download notes](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm) say NBI data should not be used for route clearance: bridges are generally inspected every 24 months, so clearance data may not be current. These tools do not return vertical or horizontal clearance. An operating rating or posting category from this file is not a permit to cross a bridge.
+
+The data can be out of date. The committed index was built from the 2025 state submission on 2026-10-23 (`meta.builtAt` `2026-10-23T06:39:02.425Z`). States may correct a submission during the year, and a bridge may have been inspected, posted, or replaced since the month stored here.
+
+Address search is US-only through the Census Geocoder and fails when Census returns no match. Nearby search walks the whole North Carolina list.
+
+## Data and license
+
+The index is parsed from the FHWA file [`NC25.txt`](https://www.fhwa.dot.gov/bridge/nbi/2025/NC25.txt), linked from the [NBI ASCII download page](https://www.fhwa.dot.gov/bridge/nbi/ascii.cfm). Column positions follow the [NBI record format](https://www.fhwa.dot.gov/bridge/nbi/format.cfm). Item 64 (operating rating, positions 265–267) is metric tons with an implied decimal, so `693` is 69.3. Code `999` means the live load is insignificant, which is not 99.9 metric tons. Item 70 (bridge posting, position 275) is a 0–5 comparison with legal load.
+
+The National Bridge Inventory is produced by the Federal Highway Administration, a United States government agency, and FHWA publishes the files for public use. A work of the United States Government is not protected by US copyright under [17 U.S.C. § 105](https://www.law.cornell.edu/uscode/text/17/105). FHWA's [May 17, 2007 disclosure policy](https://www.fhwa.dot.gov/bridge/nbi/20070517.cfm) makes all NBI data elements available to the public. The ASCII download page does not attach a separate license file.
+
+The code is under the [MIT license](LICENSE), copyright 2026 Michael McClanahan. The NBI data is US public domain and is outside that license.
+
+## Privacy
+
+What stays on the machine, and what an address query sends to the Census Geocoder, is described in [PRIVACY.md](PRIVACY.md).
 
 ## Tests
 
 ```bash
-node scripts/prove.js
-# or
-node --test test/nbi.test.js test/mcp.test.js
+node --test test/nbi.test.js test/mcp.test.js test/fixes.test.js
 ```
 
-## Known limits (v0.1)
+`node scripts/prove.js` runs those tests and prints the bundled index count.
 
-- **NC-only** in the default bundle; other states require `build-index.js`.
-- No `bridges_along` polyline search.
-- Structure numbers use the **raw Item 1 state field** from the file (e.g. `374:2NC0328` for NC records in the 2025 file).
-- Address geocoding is US-only via Census; failed geocodes return an error.
-- Nearby search is a linear scan (~19k rows for NC); fine for v0.1, not a national spatial index.
-- Network required only for address geocoding and rebuilding indexes.
+Built by Michael McClanahan (@TNVOLMAN)
