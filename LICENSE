@@ -19,9 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-The North Carolina bridge index under data/ is parsed from the FHWA National
-Bridge Inventory. That inventory is a work of the United States Government
-and is not protected by copyright in the United States (17 U.S.C. § 105). It
-is US public domain. This MIT license covers the code in this repository, not
-the NBI data.

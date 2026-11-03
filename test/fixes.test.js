@@ -54,21 +54,25 @@ describe('regression fixes', () => {
   });
 
   it('(d) item 64 is an operating rating with an implied decimal', () => {
-    const bundled = parseRecord(fixtureLine);
+    // Item 63 code 1 is Load Factor, so Item 64 is metric tons.
+    const asTons = (edits) => parseRecord(patch(fixtureLine, [[264, '1'], ...edits]));
+    const bundled = asTons([]);
     assert.equal(bundled.operatingRating.metricTons, 69.3);
     assert.equal(bundled.operatingRating.shortTons, 76.4);
     assert.notEqual(bundled.operatingRating.metricTons, 693);
 
-    const guideExample = parseRecord(patch(fixtureLine, [[265, '324']]));
+    const guideExample = asTons([[265, '324']]);
     assert.equal(guideExample.operatingRating.metricTons, 32.4);
 
-    const underFill = parseRecord(patch(fixtureLine, [[265, '999']]));
+    const underFill = asTons([[265, '999']]);
     assert.equal(underFill.operatingRating.metricTons, null);
     assert.notEqual(underFill.operatingRating.metricTons, 99.9);
     assert.match(underFill.operatingRating.meaning, /under fill/);
 
     const detail = bridgeDetail({ structure_number: '2NC0328' });
-    assert.equal(detail.operatingRating.metricTons, 69.3);
+    assert.equal(detail.operatingRating.metricTons, null);
+    assert.equal(detail.operatingRating.shortTons, null);
+    assert.match(detail.operatingRating.meaning, /rating factor/i);
     assert.equal(Object.hasOwn(detail, 'postedLoad'), false);
   });
 
@@ -116,9 +120,16 @@ describe('regression fixes', () => {
 
   it('(g) MIT license and plugin author', () => {
     const license = fs.readFileSync(path.join(root, 'LICENSE'), 'utf8');
-    assert.match(license, /MIT License/);
+    assert.match(license, /^MIT License\n/);
     assert.match(license, /Copyright \(c\) 2026 Michael McClanahan/);
-    assert.match(license, /public domain/i);
+    assert.equal(license.includes('National Bridge Inventory'), false);
+    assert.equal(/public domain/i.test(license), false);
+    assert.ok(license.endsWith('SOFTWARE.\n'));
+    const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+    assert.match(readme, /^## Data source$/m);
+    assert.match(readme, /US public domain/);
+    assert.match(readme, /17 U\.S\.C\. § 105/);
+    assert.match(readme, /not the NBI data/);
     const plugin = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
     assert.equal(plugin.author.name, 'Michael McClanahan');
   });
@@ -139,5 +150,49 @@ describe('regression fixes', () => {
     const near = await bridgesNear(nearArgs);
     assert.ok(readme.includes(JSON.stringify(nearArgs, null, 2)));
     assert.ok(readme.includes(JSON.stringify(near, null, 2)));
+  });
+
+  it('(i) item 63 codes 6-8 and D-F are a rating factor, not tons', () => {
+    for (const code of ['6', '7', '8', 'D', 'E', 'F']) {
+      const rec = parseRecord(patch(fixtureLine, [[264, code], [265, '693']]));
+      assert.equal(rec.operatingRating.metricTons, null);
+      assert.equal(rec.operatingRating.shortTons, null);
+      assert.match(rec.operatingRating.meaning, /rating factor/i);
+      assert.equal(/ton/i.test(rec.operatingRating.meaning), false);
+    }
+
+    const capped = parseRecord(patch(fixtureLine, [[264, '8'], [265, '999']]));
+    assert.equal(capped.operatingRating.metricTons, null);
+    assert.equal(capped.operatingRating.shortTons, null);
+    assert.match(capped.operatingRating.meaning, /rating factor/i);
+    assert.equal(/under fill/i.test(capped.operatingRating.meaning), false);
+
+    for (const code of ['0', '1', '2', '3', '4', '5', 'A', 'B', 'C']) {
+      const rec = parseRecord(patch(fixtureLine, [[264, code], [265, '324']]));
+      assert.equal(rec.operatingRating.metricTons, 32.4);
+      assert.equal(rec.operatingRating.shortTons, 35.7);
+    }
+  });
+
+  it('(j) shipped index has no tonnage on rating-factor bridges', () => {
+    const index = JSON.parse(fs.readFileSync(path.join(root, 'data/nc/bridges.json'), 'utf8'));
+    const factorCodes = new Set(['6', '7', '8', 'D', 'E', 'F']);
+    let factorBridges = 0;
+    for (const bridge of index.bridges) {
+      const method = bridge.operatingRatingMethod;
+      assert.equal(typeof method, 'string', bridge.structureNumber);
+      if (!factorCodes.has(method)) continue;
+      factorBridges += 1;
+      const rating = bridge.operatingRating;
+      assert.ok(rating, bridge.structureNumber);
+      assert.equal(rating.metricTons, null, bridge.structureNumber);
+      assert.equal(rating.shortTons, null, bridge.structureNumber);
+      assert.match(rating.meaning, /rating factor/i, bridge.structureNumber);
+    }
+    assert.ok(factorBridges > 0);
+    const sample = index.bridges.find((bridge) => bridge.structureNumber === '2NC0328');
+    assert.equal(sample.operatingRatingMethod, '8');
+    assert.equal(sample.operatingRating.metricTons, null);
+    assert.equal(sample.operatingRating.shortTons, null);
   });
 });
