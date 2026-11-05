@@ -131,7 +131,9 @@ describe('regression fixes', () => {
     assert.match(readme, /17 U\.S\.C\. § 105/);
     assert.match(readme, /not the NBI data/);
     const plugin = JSON.parse(fs.readFileSync(path.join(root, 'plugin.json'), 'utf8'));
-    assert.equal(plugin.author.name, 'Michael McClanahan');
+    assert.equal(plugin.author.name, 'Michael McClanahan (@tnvolman)');
+    assert.match(readme, /Built by Michael McClanahan \(@tnvolman\)/);
+    assert.equal(readme.includes('@TNVOLMAN'), false);
   });
 
   it('(h) README has real bridge_detail and bridges_near calls', async () => {

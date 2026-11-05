@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "FHWA National Bridge Inventory (2025 ASCII) nearby search and bridge detail via MCP stdio. Not for route clearance.",
   "author": {
-    "name": "Michael McClanahan"
+    "name": "Michael McClanahan (@tnvolman)"
   },
   "license": "MIT",
   "keywords": ["bridge", "nbi", "fhwa", "inspection", "mcp", "geospatial"],
