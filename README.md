@@ -172,4 +172,4 @@ node --test test/nbi.test.js test/mcp.test.js test/fixes.test.js
 
 `node scripts/prove.js` runs those tests and prints the bundled index count.
 
-Built by Michael McClanahan (@TNVOLMAN)
+Built by Michael McClanahan (@tnvolman)
